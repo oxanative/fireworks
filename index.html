@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打ち上げ花火</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="fireworks"></canvas>
+    <script>
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+
+        window.addEventListener('resize', () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        });
+
+        class Particle {
+            constructor(x, y, angle, speed, color, size) {
+                this.x = x;
+                this.y = y;
+                this.angle = angle;
+                this.speed = speed;
+                this.color = color;
+                this.size = size;
+                this.alpha = 1;
+                this.gravity = 0.38 + Math.random() * 0.08; // 重力をさらに強調
+            }
+            update() {
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                this.speed *= 0.96;
+                this.y += this.gravity;
+                this.alpha -= 0.006 + Math.random() * 0.003;
+            }
+            draw(ctx) {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 16;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        let particles = [];
+
+        function createFirework(x, y) {
+            const colors = [
+                '#ffff33', // 黄色
+                '#ffffff', // 白
+                '#ff9900', // オレンジ
+                '#66ccff'  // 水色
+            ];
+            const count = 300; // パーティクル数増加
+            const color = colors[Math.floor(Math.random() * colors.length)]; // 花火ごとに1色選択
+            // 速度を10段階の均等な値に
+            const speedLevels = Array.from({length: 10}, (_, idx) => 1 + idx * 0.9); // 1, 1.9, ..., 9.1
+            for (let i = 0; i < count; i++) {
+                let angle = (Math.PI * 2) * (i / count);
+                angle += Math.random() * 0.18 - 0.09; // 少しランダム要素
+                let speed = speedLevels[i % speedLevels.length];
+                speed += Math.random() * 0.8 - 0.4;
+                const size = Math.random() * 1.2 + 0.8;
+                particles.push(new Particle(x, y, angle, speed, color, size));
+            }
+        }
+
+        canvas.addEventListener('click', (e) => {
+            // 画面上部のランダムな位置に花火を打ち上げ
+            const x = Math.random() * width;
+            const y = Math.random() * height * 0.2 + height * 0.2; // 上から20%〜40%の範囲
+            createFirework(x, y);
+        });
+
+        function animate() {
+            // 残像効果: 半透明の黒で塗りつぶす
+            ctx.globalAlpha = 0.25;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalAlpha = 1;
+            particles = particles.filter(p => p.alpha > 0);
+            for (const p of particles) {
+                p.update();
+                p.draw(ctx);
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
